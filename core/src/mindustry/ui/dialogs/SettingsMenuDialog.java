@@ -31,6 +31,7 @@ import mindustry.gen.*;
 import mindustry.graphics.*;
 import mindustry.input.*;
 import mindustry.logic.*;
+import mindustry.mod.data.*;
 import mindustry.service.*;
 import mindustry.type.*;
 import mindustry.type.Planet;
@@ -435,6 +436,7 @@ public class SettingsMenuDialog extends BaseDialog{
         client.checkPref("blockreplace", true);
         client.checkPref("instantturn", true);
         client.checkPref("autoboost", false);
+        client.checkPref("unitboosthold", true);
         client.checkPref("assumeunstrict", false);
         client.checkPref("returnonmove", false);
         client.checkPref("nostrafepenalty", false);
@@ -610,7 +612,6 @@ public class SettingsMenuDialog extends BaseDialog{
 
         game.checkPref("doubletapmine", false);
         game.checkPref("commandmodehold", true);
-        game.checkPref("unitboosthold", true);
 
         if(steam){
             game.sliderPref("playerlimit", 16, 2, 250, i -> {
@@ -842,8 +843,15 @@ public class SettingsMenuDialog extends BaseDialog{
         //purge existing tmp data, keep everything else
         tmpDirectory.deleteDirectory();
 
-        zipped.walk(f -> f.copyTo(base.child(f.path())));
-
+        //entries like '../x.jar' would be written outside the data directory
+        zipped.walk(f -> {
+            if(DataAsset.validPath(f.path())){
+                Fi target = base.child(f.path());
+                //delete in case of read-only file
+                if(!target.isDirectory()) target.delete();
+                f.copyTo(target);
+            }
+        });
 
         //clear old data
         settings.clear();
